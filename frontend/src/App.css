@@ -466,3 +466,35 @@ body {
   border-radius: 4px;
   font-weight: 700;
 }
+
+.history-box {
+  margin-top: 14px;
+}
+
+.history-title {
+  display: block;
+  margin-bottom: 8px;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-item {
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #374151;
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.history-item:hover {
+  background: #f3f4f6;
+}

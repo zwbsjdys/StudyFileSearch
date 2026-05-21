@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
@@ -16,6 +16,34 @@ function App() {
   const [indexMessage, setIndexMessage] = useState("");
   const [indexStatus, setIndexStatus] = useState(null);
   const [statusLoading, setStatusLoading] = useState(false);
+  const [searchHistory, setSearchHistory] = useState([]);
+
+  useEffect(() => {
+    const savedHistory = localStorage.getItem("study_file_search_history");
+
+    if (savedHistory) {
+      setSearchHistory(JSON.parse(savedHistory));
+    }
+  }, []);
+
+  const saveSearchHistory = (newKeyword) => {
+    const trimmedKeyword = newKeyword.trim();
+
+    if (!trimmedKeyword) {
+      return;
+    }
+
+    const newHistory = [
+      trimmedKeyword,
+      ...searchHistory.filter((item) => item !== trimmedKeyword),
+    ].slice(0, 8);
+
+    setSearchHistory(newHistory);
+    localStorage.setItem(
+      "study_file_search_history",
+      JSON.stringify(newHistory),
+    );
+  };
 
   const handleSearch = async () => {
     const trimmedKeyword = keyword.trim();
@@ -48,6 +76,7 @@ function App() {
       setResults(data.results || []);
       setTotal(data.total || 0);
       setSearchedKeyword(data.keyword || trimmedKeyword);
+      saveSearchHistory(trimmedKeyword);
     } catch (error) {
       console.error(error);
       setErrorMessage("无法连接后端服务，请确认 FastAPI 后端正在运行。");
@@ -104,6 +133,28 @@ function App() {
     } finally {
       setIndexing(false);
     }
+  };
+
+  const handleHistorySearch = async (historyKeyword) => {
+    setKeyword(historyKeyword);
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
+        historyKeyword,
+      )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
+    );
+
+    if (!response.ok) {
+      setErrorMessage("搜索请求失败，请确认后端服务正在运行。");
+      return;
+    }
+
+    const data = await response.json();
+
+    setResults(data.results || []);
+    setTotal(data.total || 0);
+    setSearchedKeyword(data.keyword || historyKeyword);
+    saveSearchHistory(historyKeyword);
   };
 
   const handleKeyDown = (event) => {
@@ -286,6 +337,24 @@ function App() {
           <p className="search-tip">
             支持多个关键词，用空格分隔。例如：操作系统 进程。
           </p>
+
+          {searchHistory.length > 0 && (
+            <div className="history-box">
+              <span className="history-title">最近搜索：</span>
+
+              <div className="history-list">
+                {searchHistory.map((item) => (
+                  <button
+                    key={item}
+                    className="history-item"
+                    onClick={() => handleHistorySearch(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {errorMessage && <p className="error-message">{errorMessage}</p>}
         </section>
