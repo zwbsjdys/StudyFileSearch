@@ -130,15 +130,26 @@ def get_database_chunks():
 
 
 @app.get("/api/search")
-def search(keyword: str = Query(..., description="搜索关键词")):
+def search(
+    keyword: str = Query(..., description="搜索关键词"),
+    file_type: str = Query("all", description="文件类型筛选")
+):
     """
-    根据关键词搜索数据库中的 chunk。
+    根据关键词搜索数据库中的 chunk，可按文件类型筛选。
     """
     chunks = get_all_chunks()
+
+    if file_type != "all":
+        chunks = [
+            chunk for chunk in chunks
+            if chunk.get("file_type") == file_type
+        ]
+
     results = search_chunks(chunks, keyword)
 
     return {
         "keyword": keyword,
+        "file_type": file_type,
         "total": len(results),
         "results": results
     }

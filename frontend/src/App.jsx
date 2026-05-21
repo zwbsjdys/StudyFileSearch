@@ -5,6 +5,7 @@ const API_BASE_URL = "http://127.0.0.1:8000";
 
 function App() {
   const [keyword, setKeyword] = useState("");
+  const [fileType, setFileType] = useState("all");
   const [results, setResults] = useState([]);
   const [total, setTotal] = useState(0);
   const [searchedKeyword, setSearchedKeyword] = useState("");
@@ -32,7 +33,9 @@ function App() {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(trimmedKeyword)}`
+        `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
+          trimmedKeyword
+        )}&file_type=${encodeURIComponent(fileType)}`
       );
 
       if (!response.ok) {
@@ -49,6 +52,27 @@ function App() {
       setErrorMessage("无法连接后端服务，请确认 FastAPI 后端正在运行。");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchIndexStatus = async () => {
+    setStatusLoading(true);
+    setErrorMessage("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/index/status`);
+
+      if (!response.ok) {
+        throw new Error("获取索引状态失败");
+      }
+
+      const data = await response.json();
+      setIndexStatus(data);
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("获取索引状态失败，请确认 FastAPI 后端正在运行。");
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -81,27 +105,6 @@ function App() {
     }
   };
 
-    const fetchIndexStatus = async () => {
-    setStatusLoading(true);
-    setErrorMessage("");
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/index/status`);
-
-      if (!response.ok) {
-        throw new Error("获取索引状态失败");
-      }
-
-      const data = await response.json();
-      setIndexStatus(data);
-    } catch (error) {
-      console.error(error);
-      setErrorMessage("获取索引状态失败，请确认 FastAPI 后端正在运行。");
-    } finally {
-      setStatusLoading(false);
-    }
-  };
-
   const handleKeyDown = (event) => {
     if (event.key === "Enter") {
       handleSearch();
@@ -118,7 +121,7 @@ function App() {
       .join("，");
   };
 
-    const highlightSnippet = (text, matchedKeywords) => {
+  const highlightSnippet = (text, matchedKeywords) => {
     if (!text || !matchedKeywords || Object.keys(matchedKeywords).length === 0) {
       return text;
     }
@@ -134,7 +137,6 @@ function App() {
     );
 
     const regex = new RegExp(`(${escapedKeywords.join("|")})`, "gi");
-
     const parts = text.split(regex);
 
     return parts.map((part, index) => {
@@ -178,7 +180,8 @@ function App() {
         </section>
 
         {indexMessage && <p className="index-message">{indexMessage}</p>}
-                <section className="status-section">
+
+        <section className="status-section">
           <div className="status-header">
             <div>
               <h2>当前资料库</h2>
@@ -198,12 +201,16 @@ function App() {
             <div className="status-content">
               <div className="status-cards">
                 <div className="status-card">
-                  <span className="status-number">{indexStatus.total_files}</span>
+                  <span className="status-number">
+                    {indexStatus.total_files}
+                  </span>
                   <span className="status-label">已索引文件</span>
                 </div>
 
                 <div className="status-card">
-                  <span className="status-number">{indexStatus.total_chunks}</span>
+                  <span className="status-number">
+                    {indexStatus.total_chunks}
+                  </span>
                   <span className="status-label">文本片段</span>
                 </div>
               </div>
@@ -244,6 +251,18 @@ function App() {
               placeholder="例如：操作系统 进程 调度"
             />
 
+            <select
+              className="type-select"
+              value={fileType}
+              onChange={(event) => setFileType(event.target.value)}
+            >
+              <option value="all">全部类型</option>
+              <option value=".pdf">PDF</option>
+              <option value=".docx">Word</option>
+              <option value=".txt">TXT</option>
+              <option value=".md">Markdown</option>
+            </select>
+
             <button className="search-button" onClick={handleSearch}>
               {loading ? "搜索中..." : "搜索"}
             </button>
@@ -259,7 +278,8 @@ function App() {
         <section className="result-section">
           {searchedKeyword && (
             <div className="result-summary">
-              搜索关键词：<strong>{searchedKeyword}</strong>，共找到{" "}
+              搜索关键词：<strong>{searchedKeyword}</strong>，文件类型：
+              <strong>{fileType === "all" ? "全部" : fileType}</strong>，共找到{" "}
               <strong>{total}</strong> 个相关片段
             </div>
           )}
@@ -305,7 +325,9 @@ function App() {
 
                 <div className="snippet-box">
                   <span className="meta-label">命中文本片段</span>
-                  <p>{highlightSnippet(result.snippet, result.matched_keywords)}</p>
+                  <p>
+                    {highlightSnippet(result.snippet, result.matched_keywords)}
+                  </p>
                 </div>
 
                 <p className="file-path">{result.file_path}</p>

@@ -67,6 +67,22 @@ body {
   outline: none;
 }
 
+.type-select {
+  width: 140px;
+  height: 46px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-size: 15px;
+  background: #ffffff;
+  color: #111827;
+  outline: none;
+}
+
+.type-select:focus {
+  border-color: #2563eb;
+}
+
 .search-input:focus {
   border-color: #2563eb;
 }
@@ -239,6 +255,10 @@ body {
   .file-list-box li {
     flex-direction: column;
     gap: 4px;
+  }
+
+    .type-select {
+    width: 100%;
   }
 }
 
