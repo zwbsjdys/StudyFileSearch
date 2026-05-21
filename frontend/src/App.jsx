@@ -157,6 +157,11 @@ function App() {
     saveSearchHistory(historyKeyword);
   };
 
+  const clearSearchHistory = () => {
+    setSearchHistory([]);
+    localStorage.removeItem("study_file_search_history");
+  };
+
   const handleKeyDown = (event) => {
     if (event.key === "Enter") {
       handleSearch();
@@ -340,7 +345,16 @@ function App() {
 
           {searchHistory.length > 0 && (
             <div className="history-box">
-              <span className="history-title">最近搜索：</span>
+              <div className="history-header">
+                <span className="history-title">最近搜索：</span>
+
+                <button
+                  className="clear-history-button"
+                  onClick={clearSearchHistory}
+                >
+                  清空历史
+                </button>
+              </div>
 
               <div className="history-list">
                 {searchHistory.map((item) => (

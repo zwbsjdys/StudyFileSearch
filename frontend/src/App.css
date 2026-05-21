@@ -471,14 +471,31 @@ body {
   margin-top: 14px;
 }
 
-.history-title {
-  display: block;
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
+}
+
+.history-title {
   color: #6b7280;
   font-size: 14px;
   font-weight: 700;
 }
 
+.clear-history-button {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.clear-history-button:hover {
+  text-decoration: underline;
+}
 .history-list {
   display: flex;
   flex-wrap: wrap;
