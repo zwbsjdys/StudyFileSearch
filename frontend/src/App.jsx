@@ -6,6 +6,7 @@ const API_BASE_URL = "http://127.0.0.1:8000";
 function App() {
   const [keyword, setKeyword] = useState("");
   const [fileType, setFileType] = useState("all");
+  const [resultLimit, setResultLimit] = useState(10);
   const [results, setResults] = useState([]);
   const [total, setTotal] = useState(0);
   const [searchedKeyword, setSearchedKeyword] = useState("");
@@ -34,8 +35,8 @@ function App() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-          trimmedKeyword
-        )}&file_type=${encodeURIComponent(fileType)}`
+          trimmedKeyword,
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
       );
 
       if (!response.ok) {
@@ -93,7 +94,7 @@ function App() {
       const data = await response.json();
 
       setIndexMessage(
-        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`
+        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`,
       );
 
       await fetchIndexStatus();
@@ -122,7 +123,11 @@ function App() {
   };
 
   const highlightSnippet = (text, matchedKeywords) => {
-    if (!text || !matchedKeywords || Object.keys(matchedKeywords).length === 0) {
+    if (
+      !text ||
+      !matchedKeywords ||
+      Object.keys(matchedKeywords).length === 0
+    ) {
       return text;
     }
 
@@ -133,7 +138,7 @@ function App() {
     }
 
     const escapedKeywords = keywords.map((word) =>
-      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     );
 
     const regex = new RegExp(`(${escapedKeywords.join("|")})`, "gi");
@@ -141,7 +146,7 @@ function App() {
 
     return parts.map((part, index) => {
       const isMatched = keywords.some(
-        (word) => word.toLowerCase() === part.toLowerCase()
+        (word) => word.toLowerCase() === part.toLowerCase(),
       );
 
       if (isMatched) {
@@ -263,6 +268,16 @@ function App() {
               <option value=".md">Markdown</option>
             </select>
 
+            <select
+              className="limit-select"
+              value={resultLimit}
+              onChange={(event) => setResultLimit(Number(event.target.value))}
+            >
+              <option value={5}>前 5 条</option>
+              <option value={10}>前 10 条</option>
+              <option value={20}>前 20 条</option>
+            </select>
+
             <button className="search-button" onClick={handleSearch}>
               {loading ? "搜索中..." : "搜索"}
             </button>
@@ -279,8 +294,9 @@ function App() {
           {searchedKeyword && (
             <div className="result-summary">
               搜索关键词：<strong>{searchedKeyword}</strong>，文件类型：
-              <strong>{fileType === "all" ? "全部" : fileType}</strong>，共找到{" "}
-              <strong>{total}</strong> 个相关片段
+              <strong>
+                {fileType === "all" ? "全部" : fileType}
+              </strong>，共找到 <strong>{total}</strong> 个相关片段
             </div>
           )}
 

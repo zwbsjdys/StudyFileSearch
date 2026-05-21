@@ -79,6 +79,22 @@ body {
   outline: none;
 }
 
+.limit-select {
+  width: 120px;
+  height: 46px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-size: 15px;
+  background: #ffffff;
+  color: #111827;
+  outline: none;
+}
+
+.limit-select:focus {
+  border-color: #2563eb;
+}
+
 .type-select:focus {
   border-color: #2563eb;
 }
@@ -230,7 +246,7 @@ body {
     padding: 20px;
   }
 
-    .index-section {
+  .index-section {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -239,7 +255,7 @@ body {
     width: 100%;
   }
 
-    .status-header {
+  .status-header {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -257,7 +273,11 @@ body {
     gap: 4px;
   }
 
-    .type-select {
+  .type-select {
+    width: 100%;
+  }
+
+  .limit-select {
     width: 100%;
   }
 }

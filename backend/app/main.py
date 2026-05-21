@@ -132,10 +132,11 @@ def get_database_chunks():
 @app.get("/api/search")
 def search(
     keyword: str = Query(..., description="搜索关键词"),
-    file_type: str = Query("all", description="文件类型筛选")
+    file_type: str = Query("all", description="文件类型筛选"),
+    limit: int = Query(10, ge=1, le=50, description="返回结果数量限制")
 ):
     """
-    根据关键词搜索数据库中的 chunk，可按文件类型筛选。
+    根据关键词搜索数据库中的 chunk，可按文件类型筛选，并限制返回数量。
     """
     chunks = get_all_chunks()
 
@@ -146,10 +147,13 @@ def search(
         ]
 
     results = search_chunks(chunks, keyword)
+    limited_results = results[:limit]
 
     return {
         "keyword": keyword,
         "file_type": file_type,
+        "limit": limit,
         "total": len(results),
-        "results": results
+        "returned": len(limited_results),
+        "results": limited_results
     }
