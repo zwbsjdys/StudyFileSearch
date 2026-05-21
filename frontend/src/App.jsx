@@ -41,7 +41,7 @@ function App() {
     setSearchHistory(newHistory);
     localStorage.setItem(
       "study_file_search_history",
-      JSON.stringify(newHistory),
+      JSON.stringify(newHistory)
     );
   };
 
@@ -63,8 +63,8 @@ function App() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-          trimmedKeyword,
-        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
+          trimmedKeyword
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`
       );
 
       if (!response.ok) {
@@ -123,7 +123,7 @@ function App() {
       const data = await response.json();
 
       setIndexMessage(
-        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`,
+        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`
       );
 
       await fetchIndexStatus();
@@ -137,24 +137,32 @@ function App() {
 
   const handleHistorySearch = async (historyKeyword) => {
     setKeyword(historyKeyword);
+    setLoading(true);
+    setErrorMessage("");
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-        historyKeyword,
-      )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
-    );
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
+          historyKeyword
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`
+      );
 
-    if (!response.ok) {
+      if (!response.ok) {
+        throw new Error("搜索请求失败");
+      }
+
+      const data = await response.json();
+
+      setResults(data.results || []);
+      setTotal(data.total || 0);
+      setSearchedKeyword(data.keyword || historyKeyword);
+      saveSearchHistory(historyKeyword);
+    } catch (error) {
+      console.error(error);
       setErrorMessage("搜索请求失败，请确认后端服务正在运行。");
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    const data = await response.json();
-
-    setResults(data.results || []);
-    setTotal(data.total || 0);
-    setSearchedKeyword(data.keyword || historyKeyword);
-    saveSearchHistory(historyKeyword);
   };
 
   const clearSearchHistory = () => {
@@ -178,12 +186,35 @@ function App() {
       .join("，");
   };
 
+  const groupResultsByFile = (searchResults) => {
+    const groupedMap = new Map();
+
+    searchResults.forEach((result) => {
+      const fileKey = result.file_path;
+
+      if (!groupedMap.has(fileKey)) {
+        groupedMap.set(fileKey, {
+          file_name: result.file_name,
+          file_path: result.file_path,
+          file_type: result.file_type,
+          max_score: result.score,
+          chunks: [],
+        });
+      }
+
+      const fileGroup = groupedMap.get(fileKey);
+
+      fileGroup.max_score = Math.max(fileGroup.max_score, result.score);
+      fileGroup.chunks.push(result);
+    });
+
+    return Array.from(groupedMap.values()).sort(
+      (a, b) => b.max_score - a.max_score
+    );
+  };
+
   const highlightSnippet = (text, matchedKeywords) => {
-    if (
-      !text ||
-      !matchedKeywords ||
-      Object.keys(matchedKeywords).length === 0
-    ) {
+    if (!text || !matchedKeywords || Object.keys(matchedKeywords).length === 0) {
       return text;
     }
 
@@ -194,7 +225,7 @@ function App() {
     }
 
     const escapedKeywords = keywords.map((word) =>
-      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     );
 
     const regex = new RegExp(`(${escapedKeywords.join("|")})`, "gi");
@@ -202,7 +233,7 @@ function App() {
 
     return parts.map((part, index) => {
       const isMatched = keywords.some(
-        (word) => word.toLowerCase() === part.toLowerCase(),
+        (word) => word.toLowerCase() === part.toLowerCase()
       );
 
       if (isMatched) {
@@ -216,6 +247,8 @@ function App() {
       return part;
     });
   };
+
+  const groupedResults = groupResultsByFile(results);
 
   return (
     <div className="page">
@@ -377,9 +410,9 @@ function App() {
           {searchedKeyword && (
             <div className="result-summary">
               搜索关键词：<strong>{searchedKeyword}</strong>，文件类型：
-              <strong>
-                {fileType === "all" ? "全部" : fileType}
-              </strong>，共找到 <strong>{total}</strong> 个相关片段
+              <strong>{fileType === "all" ? "全部" : fileType}</strong>，共找到{" "}
+              <strong>{total}</strong> 个相关片段，当前显示前{" "}
+              <strong>{resultLimit}</strong> 条
             </div>
           )}
 
@@ -388,48 +421,62 @@ function App() {
           )}
 
           <div className="result-list">
-            {results.map((result, index) => (
-              <article
-                className="result-card"
-                key={`${result.file_path}-${result.chunk_index}-${index}`}
-              >
-                <div className="result-card-header">
-                  <h2>{result.file_name}</h2>
-                  <span className="score-badge">Score: {result.score}</span>
-                </div>
-
-                <div className="meta-grid">
+            {groupedResults.map((fileGroup) => (
+              <article className="file-group-card" key={fileGroup.file_path}>
+                <div className="file-group-header">
                   <div>
-                    <span className="meta-label">文件类型</span>
-                    <span>{result.file_type}</span>
+                    <h2>{fileGroup.file_name}</h2>
+                    <p>{fileGroup.file_path}</p>
                   </div>
 
-                  <div>
-                    <span className="meta-label">Chunk 编号</span>
-                    <span>{result.chunk_index}</span>
-                  </div>
-
-                  <div>
-                    <span className="meta-label">起止位置</span>
-                    <span>
-                      {result.start_pos} - {result.end_pos}
-                    </span>
+                  <div className="file-group-meta">
+                    <span>{fileGroup.file_type}</span>
+                    <span>{fileGroup.chunks.length} 个相关片段</span>
+                    <span>最高分：{fileGroup.max_score}</span>
                   </div>
                 </div>
 
-                <div className="matched-keywords">
-                  <span className="meta-label">命中关键词</span>
-                  <p>{renderMatchedKeywords(result.matched_keywords)}</p>
-                </div>
+                <div className="chunk-list">
+                  {fileGroup.chunks.map((result, index) => (
+                    <div
+                      className="chunk-card"
+                      key={`${result.file_path}-${result.chunk_index}-${index}`}
+                    >
+                      <div className="chunk-card-header">
+                        <span>Chunk {result.chunk_index}</span>
+                        <span className="score-badge">
+                          Score: {result.score}
+                        </span>
+                      </div>
 
-                <div className="snippet-box">
-                  <span className="meta-label">命中文本片段</span>
-                  <p>
-                    {highlightSnippet(result.snippet, result.matched_keywords)}
-                  </p>
-                </div>
+                      <div className="meta-grid">
+                        <div>
+                          <span className="meta-label">起止位置</span>
+                          <span>
+                            {result.start_pos} - {result.end_pos}
+                          </span>
+                        </div>
 
-                <p className="file-path">{result.file_path}</p>
+                        <div>
+                          <span className="meta-label">命中关键词</span>
+                          <span>
+                            {renderMatchedKeywords(result.matched_keywords)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="snippet-box">
+                        <span className="meta-label">命中文本片段</span>
+                        <p>
+                          {highlightSnippet(
+                            result.snippet,
+                            result.matched_keywords
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </article>
             ))}
           </div>
