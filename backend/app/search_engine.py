@@ -1,11 +1,6 @@
 def split_keywords(keyword: str) -> list[str]:
     """
     把用户输入的搜索内容拆成多个关键词。
-
-    例如：
-    "操作系统 进程 调度"
-    会拆成：
-    ["操作系统", "进程", "调度"]
     """
     return [word.strip() for word in keyword.split() if word.strip()]
 
@@ -63,9 +58,9 @@ def calculate_score(content: str, keywords: list[str]) -> tuple[int, dict]:
     return score, matched_keywords
 
 
-def search_files(files: list[dict], keyword: str) -> list[dict]:
+def search_chunks(chunks: list[dict], keyword: str) -> list[dict]:
     """
-    在文件内容中搜索关键词，支持多个关键词搜索。
+    在 chunk 列表中搜索关键词，返回最相关的文本片段。
     """
     keyword = keyword.strip()
 
@@ -79,8 +74,8 @@ def search_files(files: list[dict], keyword: str) -> list[dict]:
 
     results = []
 
-    for file in files:
-        content = file.get("content", "")
+    for chunk in chunks:
+        content = chunk.get("content", "")
 
         score, matched_keywords = calculate_score(content, keywords)
 
@@ -88,9 +83,12 @@ def search_files(files: list[dict], keyword: str) -> list[dict]:
             snippet = get_snippet(content, keywords)
 
             results.append({
-                "file_name": file["file_name"],
-                "file_path": file["file_path"],
-                "file_type": file["file_type"],
+                "file_name": chunk["file_name"],
+                "file_path": chunk["file_path"],
+                "file_type": chunk["file_type"],
+                "chunk_index": chunk["chunk_index"],
+                "start_pos": chunk["start_pos"],
+                "end_pos": chunk["end_pos"],
                 "score": score,
                 "matched_keywords": matched_keywords,
                 "snippet": snippet,
@@ -99,3 +97,15 @@ def search_files(files: list[dict], keyword: str) -> list[dict]:
     results.sort(key=lambda item: item["score"], reverse=True)
 
     return results
+
+
+def search_files(files: list[dict], keyword: str) -> list[dict]:
+    """
+    保留旧函数，避免之前代码直接报错。
+
+    现在真正推荐使用 search_chunks。
+    """
+    from app.chunker import build_file_chunks
+
+    chunks = build_file_chunks(files)
+    return search_chunks(chunks, keyword)
