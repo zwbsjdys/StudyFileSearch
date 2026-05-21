@@ -276,3 +276,11 @@ body {
   color: #166534;
   font-weight: 700;
 }
+
+.highlight-keyword {
+  background: #fef08a;
+  color: #854d0e;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-weight: 700;
+}

@@ -93,6 +93,42 @@ function App() {
       .join("，");
   };
 
+    const highlightSnippet = (text, matchedKeywords) => {
+    if (!text || !matchedKeywords || Object.keys(matchedKeywords).length === 0) {
+      return text;
+    }
+
+    const keywords = Object.keys(matchedKeywords).filter(Boolean);
+
+    if (keywords.length === 0) {
+      return text;
+    }
+
+    const escapedKeywords = keywords.map((word) =>
+      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    );
+
+    const regex = new RegExp(`(${escapedKeywords.join("|")})`, "gi");
+
+    const parts = text.split(regex);
+
+    return parts.map((part, index) => {
+      const isMatched = keywords.some(
+        (word) => word.toLowerCase() === part.toLowerCase()
+      );
+
+      if (isMatched) {
+        return (
+          <mark className="highlight-keyword" key={index}>
+            {part}
+          </mark>
+        );
+      }
+
+      return part;
+    });
+  };
+
   return (
     <div className="page">
       <header className="header">
@@ -191,7 +227,7 @@ function App() {
 
                 <div className="snippet-box">
                   <span className="meta-label">命中文本片段</span>
-                  <p>{result.snippet}</p>
+                  <p>{highlightSnippet(result.snippet, result.matched_keywords)}</p>
                 </div>
 
                 <p className="file-path">{result.file_path}</p>
