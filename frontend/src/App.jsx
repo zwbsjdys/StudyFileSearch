@@ -9,7 +9,9 @@ function App() {
   const [total, setTotal] = useState(0);
   const [searchedKeyword, setSearchedKeyword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [indexing, setIndexing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [indexMessage, setIndexMessage] = useState("");
 
   const handleSearch = async () => {
     const trimmedKeyword = keyword.trim();
@@ -48,6 +50,33 @@ function App() {
     }
   };
 
+  const handleRebuildIndex = async () => {
+    setIndexing(true);
+    setErrorMessage("");
+    setIndexMessage("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/index`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        throw new Error("重建索引失败");
+      }
+
+      const data = await response.json();
+
+      setIndexMessage(
+        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`
+      );
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("重建索引失败，请确认 FastAPI 后端正在运行。");
+    } finally {
+      setIndexing(false);
+    }
+  };
+
   const handleKeyDown = (event) => {
     if (event.key === "Enter") {
       handleSearch();
@@ -72,6 +101,23 @@ function App() {
       </header>
 
       <main className="main-card">
+        <section className="index-section">
+          <div>
+            <h2>资料索引</h2>
+            <p>新增或修改学习资料后，请先重建索引，再进行搜索。</p>
+          </div>
+
+          <button
+            className="index-button"
+            onClick={handleRebuildIndex}
+            disabled={indexing}
+          >
+            {indexing ? "重建中..." : "重建索引"}
+          </button>
+        </section>
+
+        {indexMessage && <p className="index-message">{indexMessage}</p>}
+
         <section className="search-section">
           <label className="search-label">搜索关键词</label>
 
@@ -110,7 +156,10 @@ function App() {
 
           <div className="result-list">
             {results.map((result, index) => (
-              <article className="result-card" key={`${result.file_path}-${result.chunk_index}-${index}`}>
+              <article
+                className="result-card"
+                key={`${result.file_path}-${result.chunk_index}-${index}`}
+              >
                 <div className="result-card-header">
                   <h2>{result.file_name}</h2>
                   <span className="score-badge">Score: {result.score}</span>
