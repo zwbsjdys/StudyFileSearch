@@ -15,3 +15,6 @@ Thumbs.db
 
 # Local study files
 backend/data/files/
+
+# Database
+backend/data/*.db
