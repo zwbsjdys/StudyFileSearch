@@ -12,6 +12,8 @@ function App() {
   const [indexing, setIndexing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [indexMessage, setIndexMessage] = useState("");
+  const [indexStatus, setIndexStatus] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(false);
 
   const handleSearch = async () => {
     const trimmedKeyword = keyword.trim();
@@ -69,11 +71,34 @@ function App() {
       setIndexMessage(
         `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`
       );
+
+      await fetchIndexStatus();
     } catch (error) {
       console.error(error);
       setErrorMessage("重建索引失败，请确认 FastAPI 后端正在运行。");
     } finally {
       setIndexing(false);
+    }
+  };
+
+    const fetchIndexStatus = async () => {
+    setStatusLoading(true);
+    setErrorMessage("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/index/status`);
+
+      if (!response.ok) {
+        throw new Error("获取索引状态失败");
+      }
+
+      const data = await response.json();
+      setIndexStatus(data);
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("获取索引状态失败，请确认 FastAPI 后端正在运行。");
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -153,6 +178,59 @@ function App() {
         </section>
 
         {indexMessage && <p className="index-message">{indexMessage}</p>}
+                <section className="status-section">
+          <div className="status-header">
+            <div>
+              <h2>当前资料库</h2>
+              <p>查看当前数据库中已经建立索引的文件和文本片段数量。</p>
+            </div>
+
+            <button
+              className="status-button"
+              onClick={fetchIndexStatus}
+              disabled={statusLoading}
+            >
+              {statusLoading ? "刷新中..." : "刷新状态"}
+            </button>
+          </div>
+
+          {indexStatus ? (
+            <div className="status-content">
+              <div className="status-cards">
+                <div className="status-card">
+                  <span className="status-number">{indexStatus.total_files}</span>
+                  <span className="status-label">已索引文件</span>
+                </div>
+
+                <div className="status-card">
+                  <span className="status-number">{indexStatus.total_chunks}</span>
+                  <span className="status-label">文本片段</span>
+                </div>
+              </div>
+
+              <div className="file-list-box">
+                <h3>文件列表</h3>
+
+                {indexStatus.files && indexStatus.files.length > 0 ? (
+                  <ul>
+                    {indexStatus.files.map((file) => (
+                      <li key={file.id}>
+                        <span className="file-name">{file.file_name}</span>
+                        <span className="file-info">
+                          {file.file_type} · {file.content_length} 字符
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="empty-file-list">暂无已索引文件。</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <p className="status-empty">点击“刷新状态”查看当前索引信息。</p>
+          )}
+        </section>
 
         <section className="search-section">
           <label className="search-label">搜索关键词</label>

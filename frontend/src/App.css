@@ -222,6 +222,24 @@ body {
   .index-button {
     width: 100%;
   }
+
+    .status-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .status-button {
+    width: 100%;
+  }
+
+  .status-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .file-list-box li {
+    flex-direction: column;
+    gap: 4px;
+  }
 }
 
 .index-section {
@@ -275,6 +293,130 @@ body {
   background: #ecfdf5;
   color: #166534;
   font-weight: 700;
+}
+
+.status-section {
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 22px;
+  margin-bottom: 22px;
+}
+
+.status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.status-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: #111827;
+}
+
+.status-header p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.status-button {
+  flex-shrink: 0;
+  width: 120px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status-button:hover {
+  background: #4338ca;
+}
+
+.status-button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.status-content {
+  margin-top: 18px;
+}
+
+.status-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.status-card {
+  background: #f9fafb;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.status-number {
+  display: block;
+  font-size: 28px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.status-label {
+  display: block;
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.file-list-box {
+  background: #f9fafb;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.file-list-box h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #111827;
+}
+
+.file-list-box ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.file-list-box li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.file-list-box li:last-child {
+  border-bottom: none;
+}
+
+.file-name {
+  font-weight: 700;
+  color: #111827;
+}
+
+.file-info {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.status-empty,
+.empty-file-list {
+  margin: 14px 0 0;
+  color: #6b7280;
 }
 
 .highlight-keyword {
