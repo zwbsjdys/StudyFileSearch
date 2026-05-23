@@ -1,4 +1,6 @@
-from fastapi import FastAPI, Query
+from pathlib import Path
+
+from fastapi import FastAPI, Query, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.file_reader import load_files_from_folder
@@ -25,6 +27,7 @@ app.add_middleware(
 
 
 DATA_FOLDER = "data/files"
+ALLOWED_UPLOAD_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 
 
 @app.on_event("startup")
@@ -104,6 +107,45 @@ def index_status():
     查看当前数据库索引状态。
     """
     return get_index_status()
+
+
+@app.post("/api/upload")
+async def upload_file(file: UploadFile = File(...)):
+    """
+    上传学习资料文件到 data/files 文件夹。
+    """
+    upload_folder = Path(DATA_FOLDER)
+    upload_folder.mkdir(parents=True, exist_ok=True)
+
+    file_suffix = Path(file.filename).suffix.lower()
+
+    if file_suffix not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="不支持的文件类型。仅支持 txt、md、pdf、docx 文件。"
+        )
+
+    save_path = upload_folder / file.filename
+
+    try:
+        content = await file.read()
+
+        with open(save_path, "wb") as f:
+            f.write(content)
+
+        return {
+            "message": "文件上传成功",
+            "file_name": file.filename,
+            "file_path": str(save_path),
+            "file_type": file_suffix,
+            "file_size": len(content),
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"文件上传失败：{e}"
+        )
 
 
 @app.get("/api/db/chunks")

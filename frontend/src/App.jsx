@@ -17,6 +17,9 @@ function App() {
   const [indexStatus, setIndexStatus] = useState(null);
   const [statusLoading, setStatusLoading] = useState(false);
   const [searchHistory, setSearchHistory] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState("");
 
   useEffect(() => {
     const savedHistory = localStorage.getItem("study_file_search_history");
@@ -41,7 +44,7 @@ function App() {
     setSearchHistory(newHistory);
     localStorage.setItem(
       "study_file_search_history",
-      JSON.stringify(newHistory)
+      JSON.stringify(newHistory),
     );
   };
 
@@ -63,8 +66,8 @@ function App() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-          trimmedKeyword
-        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`
+          trimmedKeyword,
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
       );
 
       if (!response.ok) {
@@ -123,7 +126,7 @@ function App() {
       const data = await response.json();
 
       setIndexMessage(
-        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`
+        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`,
       );
 
       await fetchIndexStatus();
@@ -135,6 +138,47 @@ function App() {
     }
   };
 
+  const handleUploadFile = async () => {
+    if (!selectedFile) {
+      setErrorMessage("请先选择要上传的文件");
+      return;
+    }
+
+    setUploading(true);
+    setErrorMessage("");
+    setUploadMessage("");
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/upload`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "文件上传失败");
+      }
+
+      const data = await response.json();
+
+      setUploadMessage(
+        `${data.message}：${data.file_name}，大小 ${data.file_size} 字节。请点击“重建索引”后再搜索。`,
+      );
+
+      setSelectedFile(null);
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(
+        error.message || "文件上传失败，请确认后端服务正在运行。",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleHistorySearch = async (historyKeyword) => {
     setKeyword(historyKeyword);
     setLoading(true);
@@ -143,8 +187,8 @@ function App() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-          historyKeyword
-        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`
+          historyKeyword,
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
       );
 
       if (!response.ok) {
@@ -209,12 +253,16 @@ function App() {
     });
 
     return Array.from(groupedMap.values()).sort(
-      (a, b) => b.max_score - a.max_score
+      (a, b) => b.max_score - a.max_score,
     );
   };
 
   const highlightSnippet = (text, matchedKeywords) => {
-    if (!text || !matchedKeywords || Object.keys(matchedKeywords).length === 0) {
+    if (
+      !text ||
+      !matchedKeywords ||
+      Object.keys(matchedKeywords).length === 0
+    ) {
       return text;
     }
 
@@ -225,7 +273,7 @@ function App() {
     }
 
     const escapedKeywords = keywords.map((word) =>
-      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
     );
 
     const regex = new RegExp(`(${escapedKeywords.join("|")})`, "gi");
@@ -233,7 +281,7 @@ function App() {
 
     return parts.map((part, index) => {
       const isMatched = keywords.some(
-        (word) => word.toLowerCase() === part.toLowerCase()
+        (word) => word.toLowerCase() === part.toLowerCase(),
       );
 
       if (isMatched) {
@@ -274,6 +322,32 @@ function App() {
         </section>
 
         {indexMessage && <p className="index-message">{indexMessage}</p>}
+
+        <section className="upload-section">
+          <div>
+            <h2>上传学习资料</h2>
+            <p>支持 txt、md、pdf、docx 文件。上传后需要点击“重建索引”。</p>
+          </div>
+
+          <div className="upload-actions">
+            <input
+              className="upload-input"
+              type="file"
+              accept=".txt,.md,.pdf,.docx"
+              onChange={(event) => setSelectedFile(event.target.files[0])}
+            />
+
+            <button
+              className="upload-button"
+              onClick={handleUploadFile}
+              disabled={uploading}
+            >
+              {uploading ? "上传中..." : "上传文件"}
+            </button>
+          </div>
+        </section>
+
+        {uploadMessage && <p className="upload-message">{uploadMessage}</p>}
 
         <section className="status-section">
           <div className="status-header">
@@ -410,8 +484,9 @@ function App() {
           {searchedKeyword && (
             <div className="result-summary">
               搜索关键词：<strong>{searchedKeyword}</strong>，文件类型：
-              <strong>{fileType === "all" ? "全部" : fileType}</strong>，共找到{" "}
-              <strong>{total}</strong> 个相关片段，当前显示前{" "}
+              <strong>
+                {fileType === "all" ? "全部" : fileType}
+              </strong>，共找到 <strong>{total}</strong> 个相关片段，当前显示前{" "}
               <strong>{resultLimit}</strong> 条
             </div>
           )}
@@ -470,7 +545,7 @@ function App() {
                         <p>
                           {highlightSnippet(
                             result.snippet,
-                            result.matched_keywords
+                            result.matched_keywords,
                           )}
                         </p>
                       </div>
