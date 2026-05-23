@@ -27,6 +27,8 @@ function App() {
     if (savedHistory) {
       setSearchHistory(JSON.parse(savedHistory));
     }
+
+    fetchIndexStatus();
   }, []);
 
   const saveSearchHistory = (newKeyword) => {
@@ -44,7 +46,7 @@ function App() {
     setSearchHistory(newHistory);
     localStorage.setItem(
       "study_file_search_history",
-      JSON.stringify(newHistory),
+      JSON.stringify(newHistory)
     );
   };
 
@@ -66,8 +68,8 @@ function App() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-          trimmedKeyword,
-        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
+          trimmedKeyword
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`
       );
 
       if (!response.ok) {
@@ -126,7 +128,7 @@ function App() {
       const data = await response.json();
 
       setIndexMessage(
-        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`,
+        `${data.message}：共处理 ${data.total_files} 个文件，生成 ${data.total_chunks} 个文本片段。`
       );
 
       await fetchIndexStatus();
@@ -165,7 +167,7 @@ function App() {
       const data = await response.json();
 
       setUploadMessage(
-        `${data.message}：${data.file_name}，大小 ${data.file_size} 字节。正在自动重建索引...`,
+        `${data.message}：${data.file_name}，大小 ${data.file_size} 字节。正在自动重建索引...`
       );
 
       setSelectedFile(null);
@@ -181,17 +183,57 @@ function App() {
       const indexData = await indexResponse.json();
 
       setUploadMessage(
-        `${data.file_name} 上传成功，索引已自动重建：共处理 ${indexData.total_files} 个文件，生成 ${indexData.total_chunks} 个文本片段。`,
+        `${data.file_name} 上传成功，索引已自动重建：共处理 ${indexData.total_files} 个文件，生成 ${indexData.total_chunks} 个文本片段。`
       );
 
       await fetchIndexStatus();
     } catch (error) {
       console.error(error);
-      setErrorMessage(
-        error.message || "文件上传失败，请确认后端服务正在运行。",
-      );
+      setErrorMessage(error.message || "文件上传失败，请确认后端服务正在运行。");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDeleteFile = async (fileName) => {
+    const confirmed = window.confirm(`确定要删除文件「${fileName}」吗？`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    setErrorMessage("");
+    setIndexMessage("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/files/${encodeURIComponent(fileName)}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "文件删除失败");
+      }
+
+      const data = await response.json();
+
+      setIndexMessage(
+        `${data.message}：已删除 ${data.deleted_file}。当前共 ${data.index.total_files} 个文件，${data.index.total_chunks} 个文本片段。`
+      );
+
+      await fetchIndexStatus();
+
+      if (searchedKeyword) {
+        setResults([]);
+        setTotal(0);
+        setSearchedKeyword("");
+      }
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(error.message || "文件删除失败，请确认后端服务正在运行。");
     }
   };
 
@@ -203,8 +245,8 @@ function App() {
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/search?keyword=${encodeURIComponent(
-          historyKeyword,
-        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`,
+          historyKeyword
+        )}&file_type=${encodeURIComponent(fileType)}&limit=${resultLimit}`
       );
 
       if (!response.ok) {
@@ -269,16 +311,12 @@ function App() {
     });
 
     return Array.from(groupedMap.values()).sort(
-      (a, b) => b.max_score - a.max_score,
+      (a, b) => b.max_score - a.max_score
     );
   };
 
   const highlightSnippet = (text, matchedKeywords) => {
-    if (
-      !text ||
-      !matchedKeywords ||
-      Object.keys(matchedKeywords).length === 0
-    ) {
+    if (!text || !matchedKeywords || Object.keys(matchedKeywords).length === 0) {
       return text;
     }
 
@@ -289,7 +327,7 @@ function App() {
     }
 
     const escapedKeywords = keywords.map((word) =>
-      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     );
 
     const regex = new RegExp(`(${escapedKeywords.join("|")})`, "gi");
@@ -297,7 +335,7 @@ function App() {
 
     return parts.map((part, index) => {
       const isMatched = keywords.some(
-        (word) => word.toLowerCase() === part.toLowerCase(),
+        (word) => word.toLowerCase() === part.toLowerCase()
       );
 
       if (isMatched) {
@@ -310,6 +348,69 @@ function App() {
 
       return part;
     });
+  };
+
+  const generateMarkdownContent = () => {
+    const groupedResults = groupResultsByFile(results);
+    const now = new Date().toLocaleString();
+
+    let markdown = `# StudyFileSearch 搜索结果\n\n`;
+    markdown += `生成时间：${now}\n\n`;
+    markdown += `搜索关键词：${searchedKeyword}\n\n`;
+    markdown += `文件类型：${fileType === "all" ? "全部" : fileType}\n\n`;
+    markdown += `结果数量：共 ${total} 个相关片段，当前导出 ${results.length} 个片段\n\n`;
+    markdown += `---\n\n`;
+
+    groupedResults.forEach((fileGroup, fileIndex) => {
+      markdown += `## ${fileIndex + 1}. ${fileGroup.file_name}\n\n`;
+      markdown += `文件路径：${fileGroup.file_path}\n\n`;
+      markdown += `文件类型：${fileGroup.file_type}\n\n`;
+      markdown += `相关片段数：${fileGroup.chunks.length}\n\n`;
+      markdown += `最高分：${fileGroup.max_score}\n\n`;
+
+      fileGroup.chunks.forEach((chunk) => {
+        markdown += `### Chunk ${chunk.chunk_index}\n\n`;
+        markdown += `Score：${chunk.score}\n\n`;
+        markdown += `起止位置：${chunk.start_pos} - ${chunk.end_pos}\n\n`;
+        markdown += `命中关键词：\n\n`;
+
+        Object.entries(chunk.matched_keywords || {}).forEach(
+          ([word, count]) => {
+            markdown += `- ${word}：${count} 次\n`;
+          }
+        );
+
+        markdown += `\n命中文本片段：\n\n`;
+        markdown += `> ${chunk.snippet}\n\n`;
+      });
+
+      markdown += `---\n\n`;
+    });
+
+    return markdown;
+  };
+
+  const handleExportMarkdown = () => {
+    if (!results.length) {
+      setErrorMessage("当前没有可导出的搜索结果");
+      return;
+    }
+
+    const markdown = generateMarkdownContent();
+    const blob = new Blob([markdown], {
+      type: "text/markdown;charset=utf-8",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const safeKeyword = searchedKeyword.replace(/[\\/:*?"<>|]/g, "_");
+    const fileName = `StudyFileSearch_${safeKeyword || "search_results"}.md`;
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+
+    URL.revokeObjectURL(url);
   };
 
   const groupedResults = groupResultsByFile(results);
@@ -338,6 +439,13 @@ function App() {
         </section>
 
         {indexMessage && <p className="index-message">{indexMessage}</p>}
+
+        {indexStatus && indexStatus.total_files === 0 && (
+          <p className="empty-index-warning">
+            当前资料库还没有索引文件。请先将 txt、md、pdf 或 docx 文件放入
+            backend/data/files，或通过页面上传文件。
+          </p>
+        )}
 
         <section className="upload-section">
           <div>
@@ -423,12 +531,17 @@ function App() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="empty-file-list">暂无已索引文件。</p>
+                  <p className="empty-file-list">
+                    暂无已索引文件。请先上传学习资料，或将学习资料放入
+                    backend/data/files，然后点击“重建索引”。
+                  </p>
                 )}
               </div>
             </div>
           ) : (
-            <p className="status-empty">点击“刷新状态”查看当前索引信息。</p>
+            <p className="status-empty">
+              正在加载索引状态。如果长时间没有变化，请确认后端服务是否正在运行。
+            </p>
           )}
         </section>
 
@@ -507,12 +620,22 @@ function App() {
 
         <section className="result-section">
           {searchedKeyword && (
-            <div className="result-summary">
-              搜索关键词：<strong>{searchedKeyword}</strong>，文件类型：
-              <strong>
-                {fileType === "all" ? "全部" : fileType}
-              </strong>，共找到 <strong>{total}</strong> 个相关片段，当前显示前{" "}
-              <strong>{resultLimit}</strong> 条
+            <div className="result-summary-row">
+              <div className="result-summary">
+                搜索关键词：<strong>{searchedKeyword}</strong>，文件类型：
+                <strong>{fileType === "all" ? "全部" : fileType}</strong>
+                ，共找到 <strong>{total}</strong> 个相关片段，当前显示前{" "}
+                <strong>{resultLimit}</strong> 条
+              </div>
+
+              {results.length > 0 && (
+                <button
+                  className="export-button"
+                  onClick={handleExportMarkdown}
+                >
+                  导出 Markdown
+                </button>
+              )}
             </div>
           )}
 
@@ -570,7 +693,7 @@ function App() {
                         <p>
                           {highlightSnippet(
                             result.snippet,
-                            result.matched_keywords,
+                            result.matched_keywords
                           )}
                         </p>
                       </div>
