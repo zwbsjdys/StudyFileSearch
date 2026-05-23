@@ -146,6 +146,42 @@ async def upload_file(file: UploadFile = File(...)):
             status_code=500,
             detail=f"文件上传失败：{e}"
         )
+    
+
+@app.delete("/api/files/{file_name}")
+def delete_file(file_name: str):
+    """
+    删除 data/files 文件夹中的指定学习资料文件。
+    """
+    file_path = Path(DATA_FOLDER) / file_name
+
+    if not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="文件不存在"
+        )
+
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=400,
+            detail="只能删除文件，不能删除文件夹"
+        )
+
+    try:
+        file_path.unlink()
+        index_result = rebuild_index(DATA_FOLDER)
+
+        return {
+            "message": "文件删除成功，索引已自动重建",
+            "deleted_file": file_name,
+            "index": index_result,
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"文件删除失败：{e}"
+        )
 
 
 @app.get("/api/db/chunks")

@@ -406,10 +406,19 @@ function App() {
                   <ul>
                     {indexStatus.files.map((file) => (
                       <li key={file.id}>
-                        <span className="file-name">{file.file_name}</span>
-                        <span className="file-info">
-                          {file.file_type} · {file.content_length} 字符
-                        </span>
+                        <div className="file-list-main">
+                          <span className="file-name">{file.file_name}</span>
+                          <span className="file-info">
+                            {file.file_type} · {file.content_length} 字符
+                          </span>
+                        </div>
+
+                        <button
+                          className="delete-file-button"
+                          onClick={() => handleDeleteFile(file.file_name)}
+                        >
+                          删除
+                        </button>
                       </li>
                     ))}
                   </ul>

@@ -270,7 +270,8 @@ body {
 
   .file-list-box li {
     flex-direction: column;
-    gap: 4px;
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .type-select {
@@ -671,4 +672,26 @@ body {
   .upload-button {
     width: 100%;
   }
+}
+
+.file-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.delete-file-button {
+  border: none;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.delete-file-button:hover {
+  background: #fecaca;
 }
