@@ -41,6 +41,24 @@ StudyFileSearch 是一个面向大学生学习资料管理场景的本地文档�
 - 支持清空搜索历史
 - 支持将搜索结果导出为 Markdown 文件
 
+## 项目截图
+
+### 首页与资料库状态
+
+![首页与资料库状态](docs/images/home.png)
+
+### 搜索结果展示
+
+![搜索结果展示](docs/images/search-result.png)
+
+### 文件上传与管理
+
+![文件上传与管理](docs/images/file-management.png)
+
+### Markdown 导出结果
+
+![Markdown 导出结果](docs/images/export-markdown.png)
+
 ## 三、技术栈
 
 ### 后端
