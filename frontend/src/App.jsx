@@ -165,10 +165,26 @@ function App() {
       const data = await response.json();
 
       setUploadMessage(
-        `${data.message}：${data.file_name}，大小 ${data.file_size} 字节。请点击“重建索引”后再搜索。`,
+        `${data.message}：${data.file_name}，大小 ${data.file_size} 字节。正在自动重建索引...`,
       );
 
       setSelectedFile(null);
+
+      const indexResponse = await fetch(`${API_BASE_URL}/api/index`, {
+        method: "POST",
+      });
+
+      if (!indexResponse.ok) {
+        throw new Error("文件上传成功，但自动重建索引失败");
+      }
+
+      const indexData = await indexResponse.json();
+
+      setUploadMessage(
+        `${data.file_name} 上传成功，索引已自动重建：共处理 ${indexData.total_files} 个文件，生成 ${indexData.total_chunks} 个文本片段。`,
+      );
+
+      await fetchIndexStatus();
     } catch (error) {
       console.error(error);
       setErrorMessage(
@@ -326,7 +342,7 @@ function App() {
         <section className="upload-section">
           <div>
             <h2>上传学习资料</h2>
-            <p>支持 txt、md、pdf、docx 文件。上传后需要点击“重建索引”。</p>
+            <p>支持 txt、md、pdf、docx 文件。上传后系统会自动重建索引。</p>
           </div>
 
           <div className="upload-actions">
